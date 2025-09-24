@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>アロハ利用予定表アンケート</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-600:#1e40af;
+    --accent:#10b981;
+    --danger:#ef4444;
+    --muted:#6b7280;
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --border:#e5e7eb;
+  }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans JP", Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    background: var(--bg);
+    color: #111827;
+  }
+  .container {
+    max-width: 980px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+  header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: 20px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  label {
+    font-weight: 600;
+  }
+  input[type="text"] {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 16px;
+    width: 100%;
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: #111827;
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .btn.primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .btn.primary:active { background: var(--primary-600); }
+  .btn.accent {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .btn.danger {
+    background: var(--danger);
+    color: white;
+    border-color: var(--danger);
+  }
+  .btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+  .calendar-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px 12px;
+  }
+  .cal-title {
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .dow {
+    font-weight: 600;
+    text-align: center;
+    color: var(--muted);
+    padding: 8px 0;
+  }
+  .cell {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-height: 74px;
+    background: white;
+    position: relative;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cell.disabled {
+    background: #f3f4f6;
+    color: #9ca3af;
+  }
+  .date-badge {
+    font-size: 13px;
+    font-weight: 700;
+    color: #374151;
+  }
+  .pill {
+    align-self: flex-start;
+    border-radius: 9999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+  }
+  .pill.yes { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .pill.no  { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .pill.na  { background: #e5e7eb; color: #374151; }
+  .cell button.edit {
+    margin-top: auto;
+    align-self: flex-end;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .legend {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.35);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .modal h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+  }
+  .modal .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .modal .field select, .modal .field textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .modal .actions {
+    display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;
+  }
+  .hint { color: var(--muted); font-size: 12px; }
+  .deadline {
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .footer-actions {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 12px;
+  }
+  .warning { color: var(--danger); font-weight: 600; }
+  @media (max-width: 520px) {
+    .modal .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>アロハ利用予定表 アンケート</h1>
+      <div class="field">
+        <label for="name">お名前（必須）</label>
+        <input id="name" type="text" placeholder="例）山田 太郎" required />
+        <div class="hint">提出の〆切は毎月10日です。入力内容はCSVとしてダウンロード可能です。</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="prevMonth" aria-label="前の月">← 前月</button>
+        <div class="deadline" id="deadlineInfo"></div>
+        <button class="btn" id="nextMonth" aria-label="次の月">次月 →</button>
+      </div>
+    </header>
+ 
+    <section class="calendar-card">
+      <div class="calendar-header">
+        <div class="cal-title" id="calTitle">2025年 8月</div>
+        <div class="legend">
+          <span>凡例:</span>
+          <span class="pill yes">有</span>
+          <span class="pill no">無</span>
+          <span class="pill na">未入力</span>
+        </div>
+      </div>
+      <div class="grid" id="dow">
+        <div class="dow" style="color:#ef4444;">日</div>
+        <div class="dow">月</div>
+        <div class="dow">火</div>
+        <div class="dow">水</div>
+        <div class="dow">木</div>
+        <div class="dow">金</div>
+        <div class="dow" style="color:#2563eb;">土</div>
+      </div>
+      <div class="grid" id="calendarGrid" aria-live="polite"></div>
+      <div class="footer-actions">
+        <div id="deadlineWarn" class="warning" style="display:none;"></div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn" id="clearAll">全てクリア</button>
+          <button class="btn accent" id="downloadCsv">CSVダウンロード</button>
+          <button class="btn primary" id="submitAll">送信</button>
+        </div>
+      </div>
+    </section>
+  </div>
+ 
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal">
+      <h2 id="modalTitle">日付の入力</h2>
+      <div class="field">
+        <label>利用有無</label>
+        <select id="useFlag">
+          <option value="">未選択</option>
+          <option value="有">有</option>
+          <option value="無">無</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>お迎え場所</label>
+          <select id="pickup">
+            <option value="">未選択</option>
+            <option value="自宅">自宅</option>
+            <option value="園">園</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>送り場所</label>
+          <select id="dropoff">
+            <option value="">未選択</option>
+            <option value="自宅">自宅</option>
+            <option value="園">園</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>その他コメント（時間の希望等）</label>
+        <textarea id="comment" placeholder="例）17:30迎え希望／兄弟同乗 など"></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn" id="deleteEntry">この日の入力を削除</button>
+        <button class="btn" id="cancelModal">キャンセル</button>
+        <button class="btn primary" id="saveModal">保存</button>
+      </div>
+      <div class="hint" id="modalHint"></div>
+    </div>
+  </div>
+ 
+<script>
+(() => {
+  // State
+  let current = new Date();
+  current.setDate(1);
+  const state = {
+    year: current.getFullYear(),
+    month: current.getMonth(), // 0-11
+    name: "",
+    // data[yyyy-mm-dd] = { useFlag, pickup, dropoff, comment }
+    data: {}
+  };
+ 
+  // Elements
+  const calTitle = document.getElementById('calTitle');
+  const grid = document.getElementById('calendarGrid');
+  const prevBtn = document.getElementById('prevMonth');
+  const nextBtn = document.getElementById('nextMonth');
+  const nameInput = document.getElementById('name');
+  const deadlineInfo = document.getElementById('deadlineInfo');
+  const deadlineWarn = document.getElementById('deadlineWarn');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalHint = document.getElementById('modalHint');
+  const useFlagSel = document.getElementById('useFlag');
+  const pickupSel = document.getElementById('pickup');
+  const dropoffSel = document.getElementById('dropoff');
+  const commentArea = document.getElementById('comment');
+  const deleteEntryBtn = document.getElementById('deleteEntry');
+  const cancelModalBtn = document.getElementById('cancelModal');
+  const saveModalBtn = document.getElementById('saveModal');
+  const downloadBtn = document.getElementById('downloadCsv');
+  const submitBtn = document.getElementById('submitAll');
+  const clearBtn = document.getElementById('clearAll');
+ 
+  // Utils
+  const pad2 = n => String(n).padStart(2, '0');
+  const ymd = (y,m,d) => `${y}-${pad2(m+1)}-${pad2(d)}`;
+  const parseYmd = s => { const [y,mm,d] = s.split('-').map(Number); return new Date(y, mm-1, d); };
+ 
+  function getDeadlineForMonth(y, m) {
+    // 締切はその月の10日（例: 8月分は8/10）
+    return new Date(y, m, 10, 23, 59, 59, 999);
+  }
+  function isPastDeadline(y, m) {
+    const now = new Date();
+    return now > getDeadlineForMonth(y, m);
+  }
+ 
+  function renderTitle() {
+    calTitle.textContent = `${state.year}年 ${state.month+1}月`;
+    const dl = getDeadlineForMonth(state.year, state.month);
+    const now = new Date();
+    const restDays = Math.ceil((dl - now) / (1000*60*60*24));
+    const past = now > dl;
+    deadlineInfo.textContent = `締切: ${state.month+1}月10日 23:59`;
+    deadlineWarn.style.display = past ? 'block' : 'none';
+    deadlineWarn.textContent = past ? '現在、締切日を過ぎています。入力・送信には管理者の確認をお願いします。' : '';
+  }
+ 
+  function firstDayOfGrid(y, m) {
+    const first = new Date(y, m, 1);
+    const day = first.getDay(); // 0=Sun
+    return new Date(y, m, 1 - day);
+  }
+  function daysInMonth(y, m) {
+    return new Date(y, m+1, 0).getDate();
+  }
+ 
+  function openModal(dateKey) {
+    modalBackdrop.style.display = 'flex';
+    modalBackdrop.setAttribute('aria-hidden','false');
+    modalBackdrop.dataset.dateKey = dateKey;
+    const d = parseYmd(dateKey);
+    modalTitle.textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日の入力`;
+    const entry = state.data[dateKey] || {};
+    useFlagSel.value = entry.useFlag || '';
+    pickupSel.value = entry.pickup || '';
+    dropoffSel.value = entry.dropoff || '';
+    commentArea.value = entry.comment || '';
+    modalHint.textContent = '利用有無を選ぶとカレンダーに表示されます。';
+  }
+  function closeModal() {
+    modalBackdrop.style.display = 'none';
+    modalBackdrop.setAttribute('aria-hidden','true');
+    modalBackdrop.dataset.dateKey = '';
+  }
+ 
+  function cellPillClass(flag) {
+    if (flag === '有') return 'pill yes';
+    if (flag === '無') return 'pill no';
+    return 'pill na';
+    }
+ 
+  function renderCalendar() {
+    renderTitle();
+    grid.innerHTML = '';
+    const start = firstDayOfGrid(state.year, state.month);
+    const thisMonthDays = daysInMonth(state.year, state.month);
+    const totalCells = 42; // 6 weeks
+    for (let i=0;i<totalCells;i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate()+i);
+      const inMonth = d.getMonth() === state.month;
+      const key = ymd(d.getFullYear(), d.getMonth(), d.getDate());
+      const entry = state.data[key];
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (inMonth ? '' : ' disabled');
+      cell.tabIndex = inMonth ? 0 : -1;
+      const dateBadge = document.createElement('div');
+      dateBadge.className = 'date-badge';
+      dateBadge.textContent = String(d.getDate());
+      const pill = document.createElement('span');
+      const flag = entry?.useFlag || '';
+      pill.className = cellPillClass(flag);
+      pill.textContent = flag || '未入力';
+      const edit = document.createElement('button');
+      edit.className = 'btn edit';
+      edit.textContent = inMonth ? '入力' : '—';
+      edit.disabled = !inMonth;
+      edit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openModal(key);
+      });
+      cell.addEventListener('click', () => { if (inMonth) openModal(key); });
+      cell.appendChild(dateBadge);
+      cell.appendChild(pill);
+      cell.appendChild(edit);
+      grid.appendChild(cell);
+    }
+  }
+ 
+  function saveModal() {
+    const key = modalBackdrop.dataset.dateKey;
+    if (!key) return;
+    const payload = {
+      useFlag: useFlagSel.value || '',
+      pickup: pickupSel.value || '',
+      dropoff: dropoffSel.value || '',
+      comment: commentArea.value?.trim() || ''
+    };
+    // 保存
+    if (payload.useFlag || payload.pickup || payload.dropoff || payload.comment) {
+      state.data[key] = payload;
+    } else {
+      delete state.data[key];
+    }
+    closeModal();
+    renderCalendar();
+  }
+ 
+  function deleteEntry() {
+    const key = modalBackdrop.dataset.dateKey;
+    if (!key) return;
+    delete state.data[key];
+    closeModal();
+    renderCalendar();
+  }
+ 
+  function monthDelta(delta) {
+    const d = new Date(state.year, state.month, 1);
+    d.setMonth(d.getMonth()+delta);
+    state.year = d.getFullYear();
+    state.month = d.getMonth();
+    renderCalendar();
+  }
+ 
+  function ensureName() {
+    state.name = nameInput.value.trim();
+    if (!state.name) {
+      alert('お名前は必須です。上部にご記入ください。');
+      nameInput.focus();
+      return false;
+    }
+    return true;
+  }
+ 
+  function generateCsvRows() {
+    const rows = [];
+    const headers = ['名前','年','月','日','利用有無','お迎え場所','送り場所','コメント','送信日時'];
+    rows.push(headers);
+    const keys = Object.keys(state.data).sort();
+    const sentAt = new Date();
+    const ts = `${sentAt.getFullYear()}-${pad2(sentAt.getMonth()+1)}-${pad2(sentAt.getDate())} ${pad2(sentAt.getHours())}:${pad2(sentAt.getMinutes())}:${pad2(sentAt.getSeconds())}`;
+    if (keys.length === 0) {
+      // 未入力でも各日を行にしたければここで全日展開。今回は入力のある日のみを出力。
+    }
+    for (const key of keys) {
+      const d = parseYmd(key);
+      const e = state.data[key];
+      rows.push([
+        state.name,
+        String(d.getFullYear()),
+        String(d.getMonth()+1),
+        String(d.getDate()),
+        e.useFlag || '',
+        e.pickup || '',
+        e.dropoff || '',
+        (e.comment || '').replace(/\r?\n/g, ' '),
+        ts
+      ]);
+    }
+    return rows;
+  }
+ 
+  function toCsvBlob(rows) {
+    // Excel互換: BOM付きUTF-8
+    const escape = (v) => {
+      const s = String(v ?? '');
+      if (/[",\n]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    };
+    const csv = rows.map(r => r.map(escape).join(',')).join('\r\n');
+    const bom = new Uint8Array([0xEF,0xBB,0xBF]);
+    return new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+  }
+ 
+  function downloadCsv() {
+    if (!ensureName()) return;
+    const rows = generateCsvRows();
+    const blob = toCsvBlob(rows);
+    const a = document.createElement('a');
+    const y = state.year, m = state.month+1;
+    a.download = `アロハ利用予定_${state.name}_${y}年${pad2(m)}月.csv`;
+    a.href = URL.createObjectURL(blob);
+    document.body.appendChild(a);
+    a.click();
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }
+ 
+  function submitAll() {
+    if (!ensureName()) return;
+ 
+    // 締切チェック
+    if (isPastDeadline(state.year, state.month)) {
+      const ok = confirm('締切日（10日）を過ぎています。管理者に確認の上、送信しますか？');
+      if (!ok) return;
+    }
+ 
+    // 実運用ではここでサーバへ送信
+    // 例:
+    // fetch('/api/submit', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify({ name: state.name, year: state.year, month: state.month+1, data: state.data })
+    // }).then(...)
+ 
+    alert('入力内容を送信しました。（デモ：実送信は未実装）\nCSVダウンロードでExcel用ファイルを保存できます。');
+  }
+ 
+  function clearAll() {
+    if (!confirm('この月の入力を全てクリアしますか？')) return;
+    // 対象月のみクリア
+    const prefix = `${state.year}-${pad2(state.month+1)}-`;
+    Object.keys(state.data).forEach(k => {
+      if (k.startsWith(prefix)) delete state.data[k];
+    });
+    renderCalendar();
+  }
+ 
+  // Events
+  prevBtn.addEventListener('click', () => monthDelta(-1));
+  nextBtn.addEventListener('click', () => monthDelta(1));
+  nameInput.addEventListener('input', () => { state.name = nameInput.value.trim(); });
+ 
+  saveModalBtn.addEventListener('click', saveModal);
+  cancelModalBtn.addEventListener('click', closeModal);
+  deleteEntryBtn.addEventListener('click', deleteEntry);
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+ 
+  downloadBtn.addEventListener('click', downloadCsv);
+  submitBtn.addEventListener('click', submitAll);
+  clearBtn.addEventListener('click', clearAll);
+ 
+  // 初期表示をカレンダー画像に合わせて 2025年8月へ
+  const init = new Date(2025, 7, 1);
+  state.year = init.getFullYear();
+  state.month = init.getMonth();
+  renderCalendar();
+})();
+</script>
+</body>
+</html>
